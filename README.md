@@ -5,9 +5,10 @@
 仿照 [jiangshan-map（江山时序）](https://github.com/DeanChensj/jiangshan-map) 的搭建风格：
 纯静态、无构建、内联 SVG 渲染，离线可开。
 
-## 快速启动
+## 访问方式
 
-双击 `start.bat`（自动打开浏览器），或手动：
+- **线上站**：<https://sruizhu0616-byte.github.io/mediterranean-timeline/>（GitHub Pages 自动部署）
+- **本地**：双击 `start.bat`（自动打开浏览器），或手动：
 
 ```
 cd 地中海时序
