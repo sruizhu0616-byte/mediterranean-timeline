@@ -44,6 +44,10 @@ body{
   color:var(--gold); background:rgba(255,255,255,0.06);
 }
 .brand-text h1{ font-size:22px; letter-spacing:6px; font-weight:700; }
+.version-chip{
+  display:inline-block; font-size:11px; letter-spacing:1px; vertical-align:2px;
+  background:var(--gold); color:#2c1f10; border-radius:8px; padding:1px 7px; margin-left:6px;
+}
 .brand-text .sub{ font-size:11px; letter-spacing:2px; color:#cdb98c; }
 .searchbox{ display:flex; gap:8px; flex:1; max-width:520px; }
 #search-input{
@@ -68,7 +72,18 @@ body{
 
 .land{ fill:var(--parchment-2); stroke:#9a8a6a; stroke-width:0.5; }
 .terr{ fill-opacity:0.68; transition:fill-opacity 0.15s; }
-.terr:hover{ fill-opacity:0.9; cursor:pointer; }
+.terr:hover{ fill-opacity:0.9; cursor:pointer; stroke:rgba(20,10,0,0.8); stroke-width:1.2; }
+
+/* 河流图层 */
+.river{ fill:none; stroke:#6f9fc4; stroke-width:0.5; opacity:0.75; pointer-events:stroke; }
+.river.major{ stroke:#3f7aa8; stroke-width:0.95; opacity:0.9; }
+.river:hover{ stroke:#1f5d8e; stroke-width:1.4; }
+.river-label{
+  font-size:9px; fill:#2f5d80; stroke:#f3e9d2; stroke-width:2.5px; paint-order:stroke;
+  pointer-events:none; letter-spacing:1px;
+}
+.river-label.tier2{ display:none; }
+#rivers[data-zoom="high"] .river-label.tier2{ display:inline; }
 
 .city-dot{ fill:#3a2f22; stroke:#f3e9d2; stroke-width:0.8; }
 .city-label{ font-size:10px; fill:#3a2f22; stroke:#f3e9d2; stroke-width:2.5px; paint-order:stroke; pointer-events:none; }
@@ -137,9 +152,55 @@ body{
 .panel-type{ color:var(--imperial-red); font-weight:700; font-size:13px; margin-bottom:6px; }
 .panel-note, .panel-story{ font-size:12.5px; line-height:1.7; color:var(--ink-soft); }
 .panel-story{ margin-top:8px; border-top:1px dashed var(--line); padding-top:8px; }
+.panel-src{
+  margin-top:8px; border-top:1px dashed var(--line); padding-top:8px;
+  font-size:11.5px; line-height:1.6; color:var(--byz-purple);
+}
 .evol-table{ width:100%; border-collapse:collapse; font-size:12.5px; }
 .evol-table td{ padding:4px 6px; border-bottom:1px dashed var(--line); vertical-align:top; line-height:1.5; }
 .evol-table .nr{ white-space:nowrap; color:var(--byz-purple); font-weight:700; width:120px; }
+
+/* ---- hover 小卡 ---- */
+#hover-card{
+  position:absolute; z-index:30; display:none; pointer-events:none;
+  max-width:260px; padding:7px 10px;
+  background:rgba(58,36,21,0.92); color:#f0e6c8;
+  border:1px solid var(--gold); border-radius:5px;
+  box-shadow:0 4px 12px rgba(30,15,5,0.35);
+}
+#hover-card.show{ display:block; }
+#hover-card .hc-title{ font-size:13px; font-weight:700; line-height:1.4; }
+#hover-card .hc-sub{ font-size:11px; color:#d8c79b; margin-top:2px; line-height:1.5; }
+#hover-card .hc-dot{ display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:5px; background:var(--gold); }
+
+/* ---- 比例尺 ---- */
+#scale-bar{
+  position:absolute; right:60px; bottom:14px; display:none;
+  background:rgba(247,239,220,0.88); border:1px solid var(--line); border-radius:4px;
+  padding:4px 8px; text-align:center;
+}
+#scale-bar.show{ display:block; }
+.scale-line{
+  display:block; height:5px; border-left:1.5px solid var(--ink);
+  border-right:1.5px solid var(--ink); border-bottom:1.5px solid var(--ink);
+}
+.scale-text{ font-size:10px; color:var(--ink-soft); letter-spacing:1px; }
+
+/* ---- 播放控件 ---- */
+#play-speed{
+  padding:6px 8px; border:1px solid var(--gold); border-radius:4px;
+  background:#f7efdc; color:var(--ink); font-family:inherit; font-size:12px; cursor:pointer;
+}
+
+/* 播放遇事件时的年份高亮动画 */
+#year-label.pulse{
+  animation:yearPulse 0.9s ease 2;
+}
+@keyframes yearPulse{
+  0%{ transform:translateX(-50%) scale(1); box-shadow:0 0 0 rgba(185,138,47,0); }
+  40%{ transform:translateX(-50%) scale(1.12); box-shadow:0 0 18px rgba(185,138,47,0.9); }
+  100%{ transform:translateX(-50%) scale(1); box-shadow:0 0 0 rgba(185,138,47,0); }
+}
 
 /* ---- 侧栏 ---- */
 #sidebar{
@@ -206,3 +267,12 @@ body{
   #period-track{ display:none; }
   #detail-panel{ width:60%; }
 }
+
+/* ---- embed 模式（?embed=1 嵌入他人页面）---- */
+body.embed #topbar{ display:none; }
+body.embed #sidebar{ display:none; }
+body.embed #timeline-bar{ padding:8px 12px; }
+body.embed #stage{ height:calc(100vh - 52px); }
+body.embed #detail-panel{ max-height:70%; }
+body.embed #legend{ max-width:260px; }
+body.embed #year-label{ font-size:20px; padding:4px 14px; }

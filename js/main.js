@@ -1,8 +1,12 @@
-/* 地中海时序 · 主控制器：时间轴、面板、检索、快捷键、深链接 */
+/* 地中海时序 · 主控制器（v1.1）
+ * 时间轴、面板、检索、快捷键、深链接；
+ * v1.1 新增：hover 小卡内容、事件驱动播放（遇事停顿高亮）、变速、embed 模式、
+ *          事件史料出处展示。 */
 (function(){
   var YEAR_MIN = -2000, YEAR_MAX = 1461;
   var year = -1200;
-  var playing = false, playTimer = null;
+  var playing = false, playTimer = null, holdTimer = null;
+  var SPEED = { "0.5":320, "1":160, "2":80, "4":40 };   // 每步毫秒（1× 基准）
 
   var $ = function(id){ return document.getElementById(id); };
 
@@ -12,6 +16,9 @@
     var n = Math.abs(y);
     var arab = n.toString().padStart(4, "0");
     return bc ? "公元前" + arab : "公元" + arab;
+  }
+  function fmtShort(y){
+    return y < 0 ? "前" + Math.abs(y) : "公元" + y;
   }
 
   /* 主视图更新 */
@@ -65,9 +72,10 @@
     evs.forEach(function(e){
       var row = document.createElement("div");
       row.className = "event-row" + (e.y === year ? " exact" : "");
-      row.innerHTML = '<b>' + (e.y<0 ? "前" + Math.abs(e.y) : "公元" + e.y) + '</b>' +
+      row.innerHTML = '<b>' + fmtShort(e.y) + '</b>' +
                       '<span class="ev-cat">' + e.c + '</span>' +
                       '<span class="ev-title">' + e.t + '</span>';
+      row.title = e.s ? "出处：" + e.s : "";
       row.addEventListener("click", function(){ openEventCard(e); });
       box.appendChild(row);
     });
@@ -79,7 +87,9 @@
       '<div class="panel-head"><b>' + e.t + '（' + fmtYear(e.y) + '）</b><span class="panel-close" id="panel-close">✕</span></div>' +
       '<div class="panel-body">' +
       '<p class="panel-type">' + e.c + '</p>' +
-      '<p class="panel-note">' + e.d + '</p></div>';
+      '<p class="panel-note">' + e.d + '</p>' +
+      (e.s ? '<p class="panel-src">📜 史料出处：' + e.s + '</p>' : '') +
+      '</div>';
     $("panel-close").addEventListener("click", closePanel);
     panel.classList.add("open");
   }
@@ -119,8 +129,7 @@
     var pl = window.PLACE_MAP[id];
     var panel = $("detail-panel");
     var rows = pl.names.map(function(n){
-      var rng = (n.from<0?"前"+Math.abs(n.from):"公元"+n.from) + "–" +
-                (n.to<0?"前"+Math.abs(n.to):"公元"+n.to);
+      var rng = fmtShort(n.from) + "–" + fmtShort(n.to);
       return '<tr><td class="nr">' + rng + '</td><td>' + n.name + '</td></tr>';
     }).join("");
     panel.innerHTML =
@@ -145,6 +154,30 @@
 
   function closePanel(){ $("detail-panel").classList.remove("open"); }
 
+  /* ---- hover 小卡内容 ---- */
+  window.hoverCardHTML = function(info){
+    if (!info){ return ""; }
+    switch (info.kind){
+      case "state":
+        return '<div class="hc-title"><i class="hc-dot"></i>' + info.name + '</div>' +
+               '<div class="hc-sub">' + info.type + ' · ' + fmtShort(info.from) + '–' + fmtShort(info.to) + '</div>';
+      case "city":
+        return '<div class="hc-title">' + info.name + '</div>' +
+               '<div class="hc-sub">' + (info.story ? info.story.slice(0, 46) + '…' : "") + '</div>';
+      case "battle":
+        return '<div class="hc-title">⚔ ' + info.name + '（' + fmtShort(info.y) + '）</div>' +
+               '<div class="hc-sub">' + info.sides + '</div>';
+      case "ruler":
+        return '<div class="hc-title">' + info.name + '</div>' +
+               '<div class="hc-sub">' + info.title + ' · ' + fmtShort(info.y) + '</div>';
+      case "river":
+        return '<div class="hc-title">' + (info.name || info.en) + '</div>' +
+               (info.en && info.name ? '<div class="hc-sub">' + info.en + '</div>' : "");
+      default:
+        return "";
+    }
+  };
+
   function setYear(y){
     y = Math.max(YEAR_MIN, Math.min(YEAR_MAX, y));
     year = y;
@@ -152,18 +185,50 @@
     pushDeepLink();
   }
 
-  function togglePlay(){
-    playing = !playing;
-    if (playing){
-      playTimer = setInterval(function(){
-        setYear(year + 5);
-        if (year >= YEAR_MAX){ playing = false; clearInterval(playTimer); $("btn-play").textContent = "▶ 播放"; }
-      }, 120);
-      $("btn-play").textContent = "⏸ 暂停";
-    } else {
-      clearInterval(playTimer);
-      $("btn-play").textContent = "▶ 播放";
+  /* ---- 播放：事件驱动 + 变速 ---- */
+  function tick(){
+    var speed = parseFloat($("play-speed").value) || 1;
+    var step = SPEED[String(speed)] || 160;
+    setYear(year + 1);
+    if (year >= YEAR_MAX){
+      stopPlay();
+      return;
     }
+    /* 本年有事件：停顿展示 */
+    var evs = window.EVENTS.filter(function(e){ return e.y === year; });
+    if (evs.length){
+      clearInterval(playTimer); playTimer = null;
+      pulseYearLabel();
+      openEventCard(evs[0]);
+      var hold = Math.max(600, Math.min(2200, 1600 / speed));
+      holdTimer = setTimeout(function(){
+        holdTimer = null;
+        if (playing){ playTimer = setInterval(tick, step); }
+      }, hold);
+    }
+  }
+  function pulseYearLabel(){
+    var el = $("year-label");
+    el.classList.remove("pulse");
+    void el.offsetWidth;
+    el.classList.add("pulse");
+  }
+  function startPlay(){
+    playing = true;
+    var speed = parseFloat($("play-speed").value) || 1;
+    var step = SPEED[String(speed)] || 160;
+    playTimer = setInterval(tick, step);
+    $("btn-play").textContent = "⏸ 暂停";
+  }
+  function stopPlay(){
+    playing = false;
+    if (playTimer){ clearInterval(playTimer); playTimer = null; }
+    if (holdTimer){ clearTimeout(holdTimer); holdTimer = null; }
+    $("btn-play").textContent = "▶ 播放";
+  }
+  function togglePlay(){
+    if (playing){ stopPlay(); }
+    else { startPlay(); }
   }
 
   /* 搜索（/ 或 Ctrl+K）：地名/政权/人物/战役/事件 */
@@ -259,7 +324,7 @@
       var c = sp.get("center").split(",").map(parseFloat);
       window.setMapCenter(c[0], c[1], parseFloat(sp.get("zoom")) || 2);
     }
-    if (sp.has("autoplay") && sp.get("autoplay") === "1"){ togglePlay(); }
+    if (sp.has("autoplay") && sp.get("autoplay") === "1" && !playing){ startPlay(); }
     if (changed){ refresh(); }
   }
 
@@ -300,6 +365,14 @@
     slider.min = YEAR_MIN; slider.max = YEAR_MAX; slider.value = year;
     slider.addEventListener("input", function(){ setYear(parseInt(slider.value, 10)); });
     $("btn-play").addEventListener("click", togglePlay);
+    $("play-speed").addEventListener("change", function(){
+      if (playing){
+        clearInterval(playTimer);
+        if (holdTimer){ clearTimeout(holdTimer); holdTimer = null; }
+        var speed = parseFloat($("play-speed").value) || 1;
+        playTimer = setInterval(tick, SPEED[String(speed)] || 160);
+      }
+    });
     $("btn-reset").addEventListener("click", function(){ window.resetMap(); });
     $("btn-zoom-in").addEventListener("click", function(){ window.zoomMap(1.4); });
     $("btn-zoom-out").addEventListener("click", function(){ window.zoomMap(0.7); });
@@ -321,6 +394,10 @@
   };
 
   document.addEventListener("DOMContentLoaded", function(){
+    /* embed 模式：?embed=1 隐藏外围 UI，仅保留地图 + 时间轴 */
+    if (new URLSearchParams(window.location.search).has("embed")){
+      document.body.classList.add("embed");
+    }
     bind();
     readDeepLink();
     window.initMap($("map-svg"));
