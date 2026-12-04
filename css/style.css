@@ -1,0 +1,208 @@
+/* 地中海时序 · 样式
+ * 设计语言：羊皮纸 × 拜占庭紫 × 帝国红，衬线字体，古典制图质感 */
+
+:root{
+  --parchment:#f3e9d2;
+  --parchment-2:#eadfc4;
+  --ink:#3a2f22;
+  --ink-soft:#6b5c46;
+  --byz-purple:#6b3fa0;
+  --imperial-red:#8c2f2f;
+  --gold:#b98a2f;
+  --sea:#cfe0e8;
+  --line:rgba(60,45,25,0.25);
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; }
+
+html,body{ height:100%; }
+
+body{
+  font-family:"Noto Serif SC","Source Han Serif SC","STSong","SimSun",Georgia,serif;
+  background:var(--parchment);
+  color:var(--ink);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+/* ---- 顶栏 ---- */
+#topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:16px; padding:10px 18px;
+  background:linear-gradient(180deg,#4a2c1a,#3a2415);
+  color:#f0e6c8;
+  border-bottom:3px solid var(--gold);
+  flex:0 0 auto;
+  flex-wrap:wrap;
+}
+.brand{ display:flex; align-items:center; gap:12px; }
+.brand-mark{
+  font-family:Georgia,serif; font-size:30px; line-height:1;
+  width:44px; height:44px; display:flex; align-items:center; justify-content:center;
+  border:2px solid var(--gold); border-radius:50%;
+  color:var(--gold); background:rgba(255,255,255,0.06);
+}
+.brand-text h1{ font-size:22px; letter-spacing:6px; font-weight:700; }
+.brand-text .sub{ font-size:11px; letter-spacing:2px; color:#cdb98c; }
+.searchbox{ display:flex; gap:8px; flex:1; max-width:520px; }
+#search-input{
+  flex:1; padding:8px 12px; border:1px solid var(--gold); border-radius:4px;
+  background:#f7efdc; color:var(--ink); font-family:inherit; font-size:14px;
+}
+#btn-search{
+  padding:8px 16px; border:1px solid var(--gold); border-radius:4px;
+  background:var(--gold); color:#2c1f10; cursor:pointer; font-family:inherit; font-weight:600;
+}
+#btn-search:hover{ background:#d0a445; }
+
+/* ---- 主舞台 ---- */
+#stage{ flex:1 1 auto; display:flex; min-height:0; }
+
+#map-wrap{
+  position:relative; flex:1 1 auto; min-width:0;
+  background:var(--sea);
+}
+#map-svg{ width:100%; height:100%; display:block; cursor:grab; }
+#map-svg:active{ cursor:grabbing; }
+
+.land{ fill:var(--parchment-2); stroke:#9a8a6a; stroke-width:0.5; }
+.terr{ fill-opacity:0.68; transition:fill-opacity 0.15s; }
+.terr:hover{ fill-opacity:0.9; cursor:pointer; }
+
+.city-dot{ fill:#3a2f22; stroke:#f3e9d2; stroke-width:0.8; }
+.city-label{ font-size:10px; fill:#3a2f22; stroke:#f3e9d2; stroke-width:2.5px; paint-order:stroke; pointer-events:none; }
+.city:hover .city-dot{ fill:var(--imperial-red); }
+.city:hover .city-label{ fill:var(--imperial-red); cursor:pointer; }
+
+.battle-cross{ stroke:#7a1f1f; stroke-width:1.6; opacity:0.5; }
+.battle-cross.on{ stroke:#a03030; stroke-width:2.2; opacity:1; }
+.battle-label{ font-size:11px; fill:#5c1a1a; stroke:#f3e9d2; stroke-width:3px; paint-order:stroke; font-weight:700; pointer-events:none; }
+
+.ruler-bubble{ fill:rgba(255,255,255,0.88); stroke:var(--gold); stroke-width:1.4; }
+.ruler-name{ font-size:12px; fill:#3a2415; font-weight:700; stroke:#f7efdc; stroke-width:3px; paint-order:stroke; pointer-events:none; }
+.ruler-title{ font-size:10px; fill:#6b5c46; stroke:#f7efdc; stroke-width:3px; paint-order:stroke; pointer-events:none; }
+
+.trail{ fill:none; stroke:var(--byz-purple); stroke-width:2.4; stroke-dasharray:6 4; opacity:0.9; }
+.trail-dot{ fill:var(--byz-purple); stroke:#fff; stroke-width:1.2; }
+
+/* ---- 地图叠加层 ---- */
+#map-tools{
+  position:absolute; top:12px; right:12px; display:flex; flex-direction:column; gap:6px;
+}
+#map-tools button{
+  width:34px; height:34px; font-size:16px; cursor:pointer;
+  background:rgba(247,239,220,0.92); border:1px solid var(--line); border-radius:4px; color:var(--ink);
+}
+#map-tools button:hover{ background:#fff; }
+
+#year-label{
+  position:absolute; top:12px; left:50%; transform:translateX(-50%);
+  font-size:26px; font-weight:700; letter-spacing:3px; color:#3a2415;
+  background:rgba(247,239,220,0.9); border:1px solid var(--gold); border-radius:6px;
+  padding:6px 18px; pointer-events:none;
+}
+
+#period-card{
+  position:absolute; bottom:14px; left:14px;
+  background:rgba(58,36,21,0.88); color:#f0e6c8;
+  border-left:4px solid var(--gold); border-radius:4px; padding:8px 12px; max-width:340px;
+}
+#period-name{ font-size:16px; font-weight:700; display:block; }
+#period-brief{ font-size:12px; color:#d8c79b; display:block; margin-top:2px; }
+
+#legend{
+  position:absolute; top:12px; left:12px; max-width:300px;
+  display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center;
+}
+.legend-item{
+  font-size:11.5px; color:var(--ink); background:rgba(247,239,220,0.9);
+  border:1px solid var(--line); border-radius:10px; padding:2px 8px; cursor:pointer;
+}
+.legend-item i{ display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; }
+.legend-item:hover{ background:#fff; }
+
+/* ---- 详情面板 ---- */
+#detail-panel{
+  position:absolute; right:12px; bottom:14px; width:min(400px, 46%);
+  max-height:60%; overflow:auto;
+  background:rgba(247,239,220,0.96); border:1px solid var(--gold); border-radius:6px;
+  box-shadow:0 6px 18px rgba(40,25,10,0.25);
+  display:none; padding:12px 14px;
+}
+#detail-panel.open{ display:block; }
+.panel-head{ display:flex; justify-content:space-between; align-items:center; font-size:16px; margin-bottom:8px; }
+.panel-close{ cursor:pointer; color:var(--ink-soft); padding:2px 6px; border-radius:4px; }
+.panel-close:hover{ background:#e8dcc0; color:#000; }
+.panel-type{ color:var(--imperial-red); font-weight:700; font-size:13px; margin-bottom:6px; }
+.panel-note, .panel-story{ font-size:12.5px; line-height:1.7; color:var(--ink-soft); }
+.panel-story{ margin-top:8px; border-top:1px dashed var(--line); padding-top:8px; }
+.evol-table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+.evol-table td{ padding:4px 6px; border-bottom:1px dashed var(--line); vertical-align:top; line-height:1.5; }
+.evol-table .nr{ white-space:nowrap; color:var(--byz-purple); font-weight:700; width:120px; }
+
+/* ---- 侧栏 ---- */
+#sidebar{
+  flex:0 0 320px; background:var(--parchment-2);
+  border-left:1px solid var(--line);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.side-sec{ padding:12px 14px; overflow:auto; }
+.side-sec + .side-sec{ border-top:1px solid var(--line); flex:1; }
+.side-sec h2{
+  font-size:13px; letter-spacing:2px; color:var(--ink-soft);
+  border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:8px;
+}
+#person-bar{ display:flex; flex-wrap:wrap; gap:6px; }
+.person-chip{
+  font-family:inherit; font-size:12px; padding:4px 10px; cursor:pointer;
+  background:#fff; border:1px solid var(--line); border-radius:14px; color:var(--ink);
+}
+.person-chip:hover{ border-color:var(--byz-purple); color:var(--byz-purple); }
+
+#event-list{ display:flex; flex-direction:column; gap:4px; }
+.event-row{
+  font-size:12.5px; padding:6px 8px; background:#fbf5e6; border:1px solid var(--line);
+  border-radius:4px; cursor:pointer; line-height:1.5;
+}
+.event-row b{ color:var(--imperial-red); margin-right:6px; }
+.event-row .ev-cat{
+  font-size:10.5px; color:#8a6d3b; border:1px solid #c9b98a; border-radius:8px;
+  padding:0 6px; margin-right:6px;
+}
+.event-row.exact{ border-color:var(--gold); box-shadow:0 0 0 1px var(--gold); }
+.event-row:hover{ background:#fff; }
+.hint{ color:var(--ink-soft); font-size:12.5px; padding:8px; }
+
+/* ---- 时间轴 ---- */
+#timeline-bar{
+  flex:0 0 auto; padding:10px 18px 12px;
+  background:linear-gradient(0deg,#4a2c1a,#3a2415);
+  border-top:3px solid var(--gold);
+  display:flex; align-items:center; gap:12px;
+}
+#btn-play{
+  padding:7px 16px; border:1px solid var(--gold); border-radius:4px;
+  background:var(--gold); color:#2c1f10; font-family:inherit; font-weight:700; cursor:pointer;
+}
+#btn-play:hover{ background:#d0a445; }
+#year-slider{ flex:1; accent-color:var(--gold); }
+#period-track{
+  position:relative; height:10px; flex:0 0 38%; border-radius:5px;
+  background:rgba(255,255,255,0.12); overflow:hidden;
+}
+.period-seg{
+  position:absolute; top:0; height:100%; background:#8a6d3b; opacity:0.55; cursor:pointer;
+}
+.period-seg.active{ background:var(--gold); opacity:1; }
+.period-seg:hover{ opacity:0.9; }
+
+/* ---- 响应式 ---- */
+@media (max-width: 900px){
+  #stage{ flex-direction:column; }
+  #sidebar{ flex:0 0 180px; flex-direction:row; border-left:none; border-top:1px solid var(--line); }
+  .side-sec{ flex:1; }
+  .side-sec + .side-sec{ border-top:none; border-left:1px solid var(--line); }
+  #period-track{ display:none; }
+  #detail-panel{ width:60%; }
+}

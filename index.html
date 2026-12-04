@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>地中海时序 · 古希腊—罗马—拜占庭 时间线地图</title>
+<meta name="description" content="拉动时间轴看分合：从米诺斯到君士坦丁堡陷落（前2000—1453），古希腊、罗马与拜占庭疆域演变互动地图。点地溯源、点人溯事、点事溯局。">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">
+    <span class="brand-mark">Ἐ</span>
+    <div class="brand-text">
+      <h1>地中海时序</h1>
+      <span class="sub">MARIS NOSTRI TEMPORA · 前2000 — 1453</span>
+    </div>
+  </div>
+  <div class="searchbox">
+    <input id="search-input" type="text" placeholder="搜索：地名 / 政权 / 人物 / 战役 / 事件（/ 或 Ctrl+K）">
+    <button id="btn-search">搜索</button>
+  </div>
+</header>
+
+<div id="stage">
+  <div id="map-wrap">
+    <svg id="map-svg" viewBox="0 0 1100 620" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="map-tools">
+      <button id="btn-zoom-in" title="放大（+）">＋</button>
+      <button id="btn-zoom-out" title="缩小（-）">－</button>
+      <button id="btn-reset" title="复位（0）">⌂</button>
+    </div>
+    <div id="year-label">公元前1200</div>
+    <div id="period-card">
+      <span id="period-name">爱琴文明</span>
+      <span id="period-brief"></span>
+    </div>
+    <div id="legend"></div>
+    <div id="detail-panel"></div>
+  </div>
+
+  <aside id="sidebar">
+    <div class="side-sec">
+      <h2>点人溯事 · 人物行迹</h2>
+      <div id="person-bar"></div>
+    </div>
+    <div class="side-sec">
+      <h2>点事溯局 · 编年事件</h2>
+      <div id="event-list"></div>
+    </div>
+  </aside>
+</div>
+
+<footer id="timeline-bar">
+  <button id="btn-play" title="自动播放（空格）">▶ 播放</button>
+  <input id="year-slider" type="range" min="-2000" max="1461" value="-1200" step="1">
+  <div id="period-track"></div>
+</footer>
+
+<script src="js/data/territories.js"></script>
+<script src="js/data/snapshots.js"></script>
+<script src="js/data/periods.js"></script>
+<script src="js/data/places.js"></script>
+<script src="js/data/events.js"></script>
+<script src="js/data/persons.js"></script>
+<script src="js/map.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
