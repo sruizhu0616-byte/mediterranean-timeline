@@ -31,9 +31,30 @@
     window.drawYear(year);
     renderTimelineMarks();
     renderLegend();
+    renderRulerNow();
     renderEvents();
     if (playing){ $("btn-play").textContent = "⏸ 暂停"; }
     else { $("btn-play").textContent = "▶ 播放"; }
+  }
+
+  /* 本年执政者（v1.2 年表全谱） */
+  function renderRulerNow(){
+    var box = $("ruler-now");
+    if (!box){ return; }
+    var rows = window.rulersAt(year);
+    if (rows.length === 0){
+      box.innerHTML = '<div class="hint">本年无在位记录</div>';
+      return;
+    }
+    box.innerHTML = "";
+    rows.forEach(function(r){
+      var item = document.createElement("div");
+      item.className = "ruler-row";
+      item.innerHTML = '<b>' + r.name + '</b><span class="ruler-row-title">' + r.title + '</span>' +
+                       '<span class="ruler-row-year">' + fmtShort(r.from) + '–' + fmtShort(r.to) + '</span>';
+      item.addEventListener("click", function(){ openRulerCard(r, r.title); });
+      box.appendChild(item);
+    });
   }
 
   function currentPeriod(y){
@@ -60,13 +81,42 @@
     });
   }
 
-  /* 当年事件 */
+  /* ---- 编年面板（v1.2：全量 + 类别筛选 + 出处） ---- */
+  var chronCat = "全部";
+  var SORTED_EVENTS = (function(){
+    return window.EVENTS.slice().sort(function(a,b){ return a.y - b.y; });
+  })();
+
+  function renderChronicleFilters(){
+    var box = $("chronicle-filters");
+    var cats = ["全部"];
+    window.EVENTS.forEach(function(e){ if (cats.indexOf(e.c) < 0){ cats.push(e.c); } });
+    cats.sort(function(a,b){
+      if (a === "全部"){ return -1; }
+      if (b === "全部"){ return 1; }
+      return a.localeCompare(b, "zh");
+    });
+    box.innerHTML = "";
+    cats.forEach(function(c){
+      var chip = document.createElement("button");
+      chip.className = "chron-chip" + (chronCat === c ? " on" : "");
+      chip.textContent = c;
+      chip.addEventListener("click", function(){
+        chronCat = c;
+        renderChronicleFilters();
+        renderEvents();
+      });
+      box.appendChild(chip);
+    });
+  }
+
   function renderEvents(){
     var box = $("event-list");
+    var evs = SORTED_EVENTS.filter(function(e){ return chronCat === "全部" || e.c === chronCat; });
+    $("chronicle-stat").textContent = "共 " + window.EVENTS.length + " 条 · 当前 " + evs.length + " 条";
     box.innerHTML = "";
-    var evs = window.eventsBetween(year-1, year+1);
     if (evs.length === 0){
-      box.innerHTML = '<div class="hint">本年无收录事件</div>';
+      box.innerHTML = '<div class="hint">该类别暂无事件</div>';
       return;
     }
     evs.forEach(function(e){
@@ -74,11 +124,16 @@
       row.className = "event-row" + (e.y === year ? " exact" : "");
       row.innerHTML = '<b>' + fmtShort(e.y) + '</b>' +
                       '<span class="ev-cat">' + e.c + '</span>' +
-                      '<span class="ev-title">' + e.t + '</span>';
-      row.title = e.s ? "出处：" + e.s : "";
-      row.addEventListener("click", function(){ openEventCard(e); });
+                      '<span class="ev-title">' + e.t + '</span>' +
+                      (e.s ? '<span class="ev-src" title="' + e.s + '">📜</span>' : '');
+      row.addEventListener("click", function(){ setYear(e.y); openEventCard(e); });
       box.appendChild(row);
     });
+    /* 播放时跟随滚动到当年首条 */
+    if (playing){
+      var first = box.querySelector(".event-row.exact");
+      if (first){ first.scrollIntoView({ block:"center", behavior:"smooth" }); }
+    }
   }
 
   function openEventCard(e){
@@ -148,6 +203,19 @@
       '<div class="panel-body">' +
       '<p class="panel-type">' + b.sides + '</p>' +
       '<p class="panel-note">' + b.result + '</p></div>';
+    $("panel-close").addEventListener("click", closePanel);
+    panel.classList.add("open");
+  }
+
+  /* 执政者卡片（v1.2 年表全谱） */
+  function openRulerCard(row, title){
+    var panel = $("detail-panel");
+    panel.innerHTML =
+      '<div class="panel-head"><b>' + row.name + '</b><span class="panel-close" id="panel-close">✕</span></div>' +
+      '<div class="panel-body">' +
+      '<p class="panel-type">' + title + '（' + fmtShort(row.from) + '–' + fmtShort(row.to) + '）</p>' +
+      (row.note ? '<p class="panel-note">' + row.note + '</p>' : '') +
+      '</div>';
     $("panel-close").addEventListener("click", closePanel);
     panel.classList.add("open");
   }
@@ -376,17 +444,28 @@
     $("btn-reset").addEventListener("click", function(){ window.resetMap(); });
     $("btn-zoom-in").addEventListener("click", function(){ window.zoomMap(1.4); });
     $("btn-zoom-out").addEventListener("click", function(){ window.zoomMap(0.7); });
+    /* 地形山影开关 */
+    var terrainBtn = $("btn-terrain");
+    var terrainOn = true;
+    terrainBtn.classList.add("active");
+    terrainBtn.addEventListener("click", function(){
+      terrainOn = !terrainOn;
+      document.getElementById("map-wrap").classList.toggle("terrain-off", !terrainOn);
+      terrainBtn.classList.toggle("active", terrainOn);
+    });
     $("search-input").addEventListener("keydown", function(ev){
       if (ev.key === "Enter"){ doSearch($("search-input").value); }
     });
     $("btn-search").addEventListener("click", function(){ doSearch($("search-input").value); });
     document.addEventListener("keydown", onKey);
     renderPersonBar();
+    renderChronicleFilters();
   }
 
   window.onTerritoryClick = function(k, t){ openStateCard(k); };
   window.onPlaceClick = function(id, pl){ openPlaceCard(id); };
   window.onBattleClick = function(b){ openBattleCard(b); };
+  window.onRulerClick = function(row, title){ openRulerCard(row, title); };
 
   window.onMapReady = function(){
     refresh();

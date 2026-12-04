@@ -71,6 +71,9 @@ body{
 #map-svg:active{ cursor:grabbing; }
 
 .land{ fill:var(--parchment-2); stroke:#9a8a6a; stroke-width:0.5; }
+/* 地形山影底图：灰度山影叠在陆地上，低不透明度 */
+.terrain{ opacity:0.42; pointer-events:none; }
+.terrain-off #terrain{ display:none; }
 .terr{ fill-opacity:0.68; transition:fill-opacity 0.15s; }
 .terr:hover{ fill-opacity:0.9; cursor:pointer; stroke:rgba(20,10,0,0.8); stroke-width:1.2; }
 
@@ -110,6 +113,8 @@ body{
   background:rgba(247,239,220,0.92); border:1px solid var(--line); border-radius:4px; color:var(--ink);
 }
 #map-tools button:hover{ background:#fff; }
+#map-tools #btn-terrain{ font-size:13px; }
+#map-tools button.active{ background:var(--gold); color:#fff; border-color:var(--gold); }
 
 #year-label{
   position:absolute; top:12px; left:50%; transform:translateX(-50%);
@@ -231,9 +236,31 @@ body{
   font-size:10.5px; color:#8a6d3b; border:1px solid #c9b98a; border-radius:8px;
   padding:0 6px; margin-right:6px;
 }
-.event-row.exact{ border-color:var(--gold); box-shadow:0 0 0 1px var(--gold); }
+.event-row .ev-src{ float:right; opacity:0.75; cursor:help; }
+.event-row.exact{ border-color:var(--gold); box-shadow:0 0 0 1px var(--gold); background:#fdf3d8; }
 .event-row:hover{ background:#fff; }
 .hint{ color:var(--ink-soft); font-size:12.5px; padding:8px; }
+
+/* 编年面板筛选与统计 */
+#chronicle-filters{ display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px; }
+.chron-chip{
+  font-family:inherit; font-size:11px; padding:2px 8px; cursor:pointer;
+  background:#fff; border:1px solid var(--line); border-radius:10px; color:var(--ink-soft);
+}
+.chron-chip.on{ background:var(--byz-purple); border-color:var(--byz-purple); color:#fff; }
+#chronicle-stat{ font-size:11px; color:var(--ink-soft); margin-bottom:6px; }
+
+/* 本年执政者 */
+.ruler-now-sec{ max-height:34%; }
+#ruler-now{ display:flex; flex-direction:column; gap:4px; overflow:auto; }
+.ruler-row{
+  font-size:12.5px; padding:5px 8px; background:#fbf5e6; border:1px solid var(--line);
+  border-radius:4px; cursor:pointer; display:flex; align-items:baseline; gap:6px;
+}
+.ruler-row b{ color:#3a2415; }
+.ruler-row .ruler-row-title{ font-size:11px; color:var(--byz-purple); }
+.ruler-row .ruler-row-year{ margin-left:auto; font-size:10.5px; color:var(--ink-soft); }
+.ruler-row:hover{ background:#fff; }
 
 /* ---- 时间轴 ---- */
 #timeline-bar{

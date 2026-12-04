@@ -5,7 +5,8 @@
 仿照 [jiangshan-map（江山时序）](https://github.com/DeanChensj/jiangshan-map) 的搭建风格：
 纯静态、无构建、内联 SVG 渲染，离线可开。
 
-> **当前版本：v1.1**（2026-12-04）｜
+> **当前版本：v1.2**（2026-12-04）｜
+> [v1.2 Release](https://github.com/sruizhu0616-byte/mediterranean-timeline/releases/tag/v1.2) ·
 > [v1.1 Release](https://github.com/sruizhu0616-byte/mediterranean-timeline/releases/tag/v1.1)
 
 ## 访问方式
@@ -30,17 +31,14 @@ python -m http.server 8643
 |---|---|
 | 拉动时间轴看分合 | 滑块 / 方向键逐 5 年移动，24 期分期色带可点击跳转 |
 | 滚轮缩放 × 拖拽平移 | 以光标为中心缩放（0.5×–6×）、鼠标拖拽平移（边界钳制）、右下角比例尺 |
+| 高精度疆域 | 37 个政权升级为多环高清边界（historical-basemaps 逐年数据提取，如 117 年罗马帝国 24 环 1454 点），孔洞正确镂空（fill-rule evenodd），其余小城邦回退简化环 |
+| 地形山影 | Natural Earth 50m 灰度山影底图（裁剪至东经 -14°~55°、北纬 20°~55°），山势起伏一眼可辨，随视图缩放 |
 | 河流图层 | Natural Earth 10m 精选 123 段河流：尼罗河、幼发拉底、底格里斯、多瑙、莱茵、波河、台伯河…核心河常显、次要河放大显现，悬停显名 |
 | hover 小卡 | 悬停政权/城市/战役/河流/执政者即时出小卡，不打断视图 |
 | 事件驱动播放 | 播放逐年推进，遇到事件自动停顿高亮并弹出事件卡（0.5×/1×/2×/4× 变速） |
+| 编年面板 | 侧栏全量 147 条编年按年排序，19 个类别 chips 一键筛选，当年高亮、出处图标📜，播放时自动跟随滚动 |
+| 执政者年表全谱 | 25 个谱系 401 条在位记录（拜占庭皇帝 88 条、罗马皇帝 74 条全谱，含共治期），地图气泡 + 侧栏"本年执政者"双展示 |
 | 点事溯局 · 带出处 | 147 条编年事件每条附史料出处（知名事件精确到卷章），卡片与悬停可查 |
-| 政权气泡 | 疆域点击弹出政权卡片（示意性近似，非测绘成果） |
-| 点地溯源 | 23 座古城点击查看全程沿革卡（雅典、罗马、君士坦丁堡…） |
-| 点人溯事 | 12 位关键人物行迹连线（亚历山大东征、凯撒、贝利撒留…） |
-| 战役标记 | 24 场重大战役坐标标记（±30 年窗口） |
-| 执政者气泡 | 薛西斯、图拉真、查士丁尼、巴西尔二世、穆罕默德二世等 12 位 |
-| 搜索 | `/` 或 `Ctrl+K`，支持地名/政权/人物/战役/事件 |
-| 分享卡 | Open Graph/Twitter 卡片（og-image.jpg）与站点图标 |
 
 ### 快捷键
 
@@ -61,10 +59,13 @@ python -m http.server 8643
 ## 技术方案
 
 - 纯静态：`index.html` + `css/style.css` + `js/`（vanilla JS，无依赖、无构建）
-- 疆域多边形：手工绘制简化环（每政权 8–90 点），渲染时以真实海岸线
-  `geojson/mediterranean-land.geojson`（world-atlas land-110m 裁剪至
-  东经 -14°~55°、北纬 20°~55° 并简化）做 SVG `clipPath` 裁切，
-  沿海边缘自动贴合真实海岸。
+- 疆域多边形：37 个政权采用高清多环边界（`js/data/territories_hd.js`，源自
+  historical-basemaps 逐年世界地图数据，经纬度量化后裁剪简化），其余小城邦回退
+  手工简化环；所有疆域渲染时以真实海岸线 `geojson/mediterranean-land.geojson`
+  （world-atlas land-110m 裁剪至东经 -14°~55°、北纬 20°~55° 并简化）做 SVG
+  `clipPath` 裁切，沿海边缘自动贴合真实海岸。
+- 地形山影：Natural Earth 50m 灰度山影（GRAY_50M_SR）经 rasterio 裁剪重采样为
+  `assets/terrain.png`，作为最底层底图叠加（低不透明度），在疆域与海岸线之下。
 - 时间轴：`js/data/snapshots.js` 按区间定义政权映射（半开区间），
   任意年份实时求并集渲染；24 期分期见 `js/data/periods.js`。
 
@@ -76,6 +77,8 @@ python -m http.server 8643
 ├── og-image.jpg          社交分享卡图（1200×630）
 ├── favicon.png           站点图标
 ├── start.bat             一键启动脚本
+├── assets/
+│   └── terrain.png        地形山影底图（NE 50m 灰度山影裁剪）
 ├── css/style.css         样式
 ├── geojson/
 │   ├── mediterranean-land.geojson   地中海海岸线（裁剪+简化）
@@ -83,12 +86,14 @@ python -m http.server 8643
 │   ├── raw_rivers.geojson          10m 原始数据（处理用）
 │   └── land-110m.json / land-50m.json   world-atlas 原始 TopoJSON
 └── js/
-    ├── map.js            地图渲染（投影、海岸线 clip、河流、相机、比例尺、hover）
-    ├── main.js           时间轴 / 面板 / 搜索 / 播放 / 深链接 / embed
+    ├── map.js            地图渲染（投影、海岸线 clip、山影、HD 疆域、河流、相机、比例尺、hover、执政者气泡）
+    ├── main.js           时间轴 / 编年面板 / 搜索 / 播放 / 深链接 / embed
     └── data/
-        ├── territories.js   46 个政权多边形
+        ├── territories.js   46 个政权简化多边形（HD 回退）
+        ├── territories_hd.js 37 个政权高清多环边界（historical-basemaps 提取）
+        ├── rulers_full.js   25 谱系 401 条执政者在位记录（全谱）
         ├── snapshots.js     年份→政权快照 + 颜色表
-        ├── periods.js       24 期分期 + 12 位执政者
+        ├── periods.js       24 期分期
         ├── places.js        23 座城市沿革
         ├── events.js        147 条事件（每条附史料出处 s）+ 24 场战役
         └── persons.js       12 位人物行迹
@@ -110,6 +115,7 @@ python -m http.server 8643
 
 | 版本 | 日期 | 内容 |
 |---|---|---|
+| **v1.2** | 2026-12-04 | 高精度疆域（37 政权多环 HD 边界，孔洞镂空）；地形山影底图（Natural Earth 50m 灰度山影裁剪）；执政者年表全谱（25 谱系 401 条：拜占庭 88 条、罗马 74 条全谱 + 共治期，地图气泡 + 侧栏本年执政者）；编年面板（147 条全量 + 19 类筛选 + 当年高亮 + 出处图标 + 播放跟随） |
 | **v1.1** | 2026-12-04 | 滚轮缩放（光标为中心）+ 拖拽平移 + 边界钳制 + 比例尺；hover 小卡（政权/城市/战役/执政者/河流）；事件驱动播放（遇事停顿高亮）+ 0.5×–4× 变速；embed 嵌入模式；河流图层（NE 10m，123 段，核心河常显）；OG 分享卡 + 站点图标；147 条事件全部补史料出处 |
 | v1.0 | 2026-12-03 | 首版：时间轴 + 疆域 + 海岸线裁剪、点地/点人/点事溯源、搜索、深链接、自动播放 |
 

@@ -1,5 +1,8 @@
-/* 地中海时序 · 地图渲染核心（v1.1）
+/* 地中海时序 · 地图渲染核心（v1.2）
  * 内联 SVG；疆域多边形以真实海岸线 clipPath 裁剪贴合；
+ * v1.2 新增：高精度多环疆域（window.TERRITORIES_HD，fill-rule evenodd 镂孔）、
+ *          地形山影底图（assets/terrain.png，NE 50m 灰度山影裁剪贴合陆地）、
+ *          执政者年表全谱（window.RULER_LINK + window.rulersAt）。
  * v1.1 新增：河流图层、滚轮缩放（以光标为中心）、拖拽平移（边界钳制）、
  *          比例尺、hover 小卡基础设施（window.hoverCardHTML 回调）。
  * 海岸线：geojson/mediterranean-land.geojson；河流：geojson/rivers.geojson
@@ -16,7 +19,7 @@
     return [x, y];
   };
 
-  var svg = null, landGroup = null, riverGroup = null, stateGroup = null,
+  var svg = null, landGroup = null, terrainGroup = null, riverGroup = null, stateGroup = null,
       markGroup = null, labelGroup = null;
   var wrapEl = null, hoverEl = null;
   var landPaths = [];   // 海岸线 path d 数组
@@ -128,16 +131,19 @@
     wrapEl = svg.parentNode;
     hoverEl = document.getElementById("hover-card");
     landGroup  = document.createElementNS("http://www.w3.org/2000/svg","g");
+    terrainGroup = document.createElementNS("http://www.w3.org/2000/svg","g");
     riverGroup = document.createElementNS("http://www.w3.org/2000/svg","g");
     stateGroup = document.createElementNS("http://www.w3.org/2000/svg","g");
     markGroup  = document.createElementNS("http://www.w3.org/2000/svg","g");
     labelGroup = document.createElementNS("http://www.w3.org/2000/svg","g");
     landGroup.setAttribute("id","land");
+    terrainGroup.setAttribute("id","terrain");
     riverGroup.setAttribute("id","rivers");
     stateGroup.setAttribute("id","states");
     markGroup.setAttribute("id","marks");
     labelGroup.setAttribute("id","labels");
     svg.appendChild(landGroup);
+    svg.appendChild(terrainGroup);
     svg.appendChild(riverGroup);
     svg.appendChild(stateGroup);
     svg.appendChild(markGroup);
@@ -160,6 +166,17 @@
         });
         svg.insertBefore(clip, stateGroup);
         stateGroup.setAttribute("clip-path", "url(#" + clipId + ")");
+        /* 地形山影底图：NE 50m 灰度山影，裁剪贴合陆地（lat20 起，故高度 657.6） */
+        var timg = document.createElementNS("http://www.w3.org/2000/svg","image");
+        timg.setAttribute("href","assets/terrain.png");
+        timg.setAttribute("x","0");
+        timg.setAttribute("y","0");
+        timg.setAttribute("width","1100");
+        timg.setAttribute("height","657.6");
+        timg.setAttribute("preserveAspectRatio","none");
+        timg.setAttribute("class","terrain");
+        terrainGroup.appendChild(timg);
+        terrainGroup.setAttribute("clip-path", "url(#" + clipId + ")");
         drawYear(currentYear);
         if (window.onMapReady){ window.onMapReady(); }
       })
@@ -221,12 +238,30 @@
     keys.forEach(function(k){
       var t = window.TERRITORIES[k];
       if (!t){ return; }
+      /* v1.2：优先高精度多环多边形，回退简化单环 */
+      var hd = window.TERRITORIES_HD && window.TERRITORIES_HD[k];
+      var d;
+      if (hd && hd.length){
+        d = "";
+        for (var i=0;i<hd.length;i++){
+          var ring = hd[i];
+          var pd = "";
+          for (var j=0;j<ring.length;j++){
+            var p = proj(ring[j][0], ring[j][1]);
+            pd += (j===0 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1);
+          }
+          d += pd + "Z";
+        }
+      } else {
+        d = ringToD(t.ring);
+      }
       var p = document.createElementNS("http://www.w3.org/2000/svg","path");
-      p.setAttribute("d", ringToD(t.ring));
+      p.setAttribute("d", d);
       p.setAttribute("fill", window.STATE_COLORS[k] || "#999");
       p.setAttribute("stroke", "rgba(40,30,20,0.55)");
       p.setAttribute("stroke-width", "0.7");
-      p.setAttribute("class","terr");
+      p.setAttribute("fill-rule","evenodd");
+      p.setAttribute("class","terr" + (hd ? " hd" : ""));
       p.dataset.key = k;
       p.addEventListener("click", function(ev){
         if (window.onTerritoryClick){ window.onTerritoryClick(k, t, ev); }
@@ -318,33 +353,93 @@
     });
   }
 
+  /* 政权 key → 执政者谱系（公共，供地图气泡与侧栏复用） */
+  window.RULER_LINK = {
+    byz_555:"byzantine", byz_750:"byzantine", byz_1025:"byzantine", byz_1180:"byzantine",
+    byz_1261:"byzantine", byz_1350:"byzantine", byz_1453:"byzantine", roman_east_395:"byzantine",
+    rome_146:"roman", rome_44:"roman", rome_117:"roman", roman_west_395:"roman",
+    persia_480:"achaemenid", sassanid_620:"sasanian", parthia_100:"parthian",
+    seleucid_281:"seleucid", ptolemaic_240:"ptolemaic", antigonid_240:"macedonian", macedon_338:"macedonian",
+    athens_450:"athens", sparta_450:"sparta",
+    hun_451:"huns", ostrogoth_493:"ostrogoths", vandal_476:"vandals",
+    frank_476:"franks", frankish_800:"franks",
+    umayyad_750:"umayyad", fatimid_1000:"fatimid", rum_1100:"seljuk", bulgaria_900:"bulgaria",
+    latin_1210:"latin", nicaea_1210:"nicaea", epirus_1210:"epirus", trebizond_1210:"trebizond",
+    timur_1402:"timurid", ottoman_1354:"ottoman", ottoman_1402:"ottoman", ottoman_1453:"ottoman"
+  };
+  var RULER_ORDER = ["byzantine","roman","achaemenid","sasanian","parthian","ottoman","macedonian","seleucid","ptolemaic","franks","umayyad","fatimid","seljuk","bulgaria","latin","nicaea","trebizond","epirus","huns","ostrogoths","vandals","timurid","athens","sparta"];
+
+  /* 某年在位执政者（按谱系优先级排序） */
+  window.rulersAt = function(year){
+    if (!window.RULERS_FULL){ return []; }
+    var out = [];
+    var seenFam = {};
+    window.statesAt(year).forEach(function(k){
+      var fam = window.RULER_LINK[k];
+      if (!fam || seenFam[fam]){ return; }
+      seenFam[fam] = 1;
+      var spec = window.RULERS_FULL[fam];
+      if (!spec){ return; }
+      spec.rows.forEach(function(r){
+        if (year >= r.from && year <= r.to){
+          out.push({ name:r.name, title:spec.title, from:r.from, to:r.to, note:r.note||"", place:spec.place, fam:fam });
+        }
+      });
+    });
+    /* 同名同期去重 */
+    var seen = {};
+    out = out.filter(function(b){
+      var key = b.fam + b.name + b.from;
+      if (seen[key]){ return false; }
+      seen[key] = 1;
+      return true;
+    });
+    out.forEach(function(b){
+      var rk = RULER_ORDER.indexOf(b.fam);
+      b.rank = rk < 0 ? 99 : rk;
+    });
+    out.sort(function(a,b){ return a.rank - b.rank; });
+    return out;
+  };
+
   function drawRulers(year){
-    var best = null, bestD = 9999;
-    window.RULERS.forEach(function(r){
-      var d = Math.abs(r.year - year);
-      if (d <= 15 && d < bestD){ bestD = d; best = r; }
+    var bubbles = window.rulersAt(year).slice(0, 5);
+    /* 同地点多人在位（如共治/新旧交替年）：纵向偏移排布避免重叠 */
+    var placeCount = {};
+    bubbles.forEach(function(b){
+      var key = b.place[0].toFixed(1) + "," + b.place[1].toFixed(1);
+      placeCount[key] = (placeCount[key] || 0) + 1;
     });
-    if (!best){ return; }
-    var pr = proj(best.place[0], best.place[1]);
-    var g = document.createElementNS("http://www.w3.org/2000/svg","g");
-    g.setAttribute("class","ruler");
-    g.setAttribute("transform","translate(" + pr[0].toFixed(1) + "," + pr[1].toFixed(1) + ")");
-    var c = document.createElementNS("http://www.w3.org/2000/svg","circle");
-    c.setAttribute("r","9"); c.setAttribute("class","ruler-bubble");
-    g.appendChild(c);
-    var t1 = document.createElementNS("http://www.w3.org/2000/svg","text");
-    t1.setAttribute("y","-12"); t1.setAttribute("class","ruler-name");
-    t1.setAttribute("text-anchor","middle");
-    t1.textContent = best.name;
-    var t2 = document.createElementNS("http://www.w3.org/2000/svg","text");
-    t2.setAttribute("y","3"); t2.setAttribute("class","ruler-title");
-    t2.setAttribute("text-anchor","middle");
-    t2.textContent = best.title;
-    g.appendChild(t1); g.appendChild(t2);
-    attachHover(g, function(){
-      return { kind:"ruler", name:best.name, title:best.title, y:best.year };
+    var placeIndex = {};
+    bubbles.forEach(function(b){
+      var key = b.place[0].toFixed(1) + "," + b.place[1].toFixed(1);
+      var n = placeCount[key];
+      var i = placeIndex[key] = (placeIndex[key] || 0) + 1;
+      b.offsetY = n > 1 ? (i - (n + 1) / 2) * 34 : 0;
+      var pr = proj(b.place[0], b.place[1]);
+      var g = document.createElementNS("http://www.w3.org/2000/svg","g");
+      g.setAttribute("class","ruler");
+      g.setAttribute("transform","translate(" + pr[0].toFixed(1) + "," + (pr[1] + b.offsetY).toFixed(1) + ")");
+      var c = document.createElementNS("http://www.w3.org/2000/svg","circle");
+      c.setAttribute("r","9"); c.setAttribute("class","ruler-bubble");
+      g.appendChild(c);
+      var t1 = document.createElementNS("http://www.w3.org/2000/svg","text");
+      t1.setAttribute("y","-12"); t1.setAttribute("class","ruler-name");
+      t1.setAttribute("text-anchor","middle");
+      t1.textContent = b.name;
+      var t2 = document.createElementNS("http://www.w3.org/2000/svg","text");
+      t2.setAttribute("y","3"); t2.setAttribute("class","ruler-title");
+      t2.setAttribute("text-anchor","middle");
+      t2.textContent = b.title;
+      g.appendChild(t1); g.appendChild(t2);
+      g.addEventListener("click", function(ev){
+        if (window.onRulerClick){ window.onRulerClick(b, b.title, ev); }
+      });
+      attachHover(g, function(){
+        return { kind:"ruler", name:b.name, title:b.title, y:b.from, to:b.to };
+      });
+      labelGroup.appendChild(g);
     });
-    labelGroup.appendChild(g);
   }
 
   /* 人物行迹绘制 */

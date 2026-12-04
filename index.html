@@ -27,7 +27,7 @@
   <div class="brand">
     <span class="brand-mark">Ἐ</span>
     <div class="brand-text">
-      <h1>地中海时序 <span class="version-chip">v1.1</span></h1>
+      <h1>地中海时序 <span class="version-chip">v1.2</span></h1>
       <span class="sub">MARIS NOSTRI TEMPORA · 前2000 — 1453</span>
     </div>
   </div>
@@ -44,6 +44,7 @@
       <button id="btn-zoom-in" title="放大（+）">＋</button>
       <button id="btn-zoom-out" title="缩小（-）">－</button>
       <button id="btn-reset" title="复位（0）">⌂</button>
+      <button id="btn-terrain" title="地形山影开/关">山影</button>
     </div>
     <div id="year-label">公元前1200</div>
     <div id="period-card">
@@ -61,8 +62,14 @@
       <h2>点人溯事 · 人物行迹</h2>
       <div id="person-bar"></div>
     </div>
+    <div class="side-sec ruler-now-sec">
+      <h2>本年执政者 · 年表全谱</h2>
+      <div id="ruler-now"></div>
+    </div>
     <div class="side-sec">
-      <h2>点事溯局 · 编年事件</h2>
+      <h2>点事溯局 · 编年面板</h2>
+      <div id="chronicle-filters"></div>
+      <div id="chronicle-stat"></div>
       <div id="event-list"></div>
     </div>
   </aside>
@@ -81,11 +88,13 @@
 </footer>
 
 <script src="js/data/territories.js"></script>
+<script src="js/data/territories_hd.js"></script>
 <script src="js/data/snapshots.js"></script>
 <script src="js/data/periods.js"></script>
 <script src="js/data/places.js"></script>
 <script src="js/data/events.js"></script>
 <script src="js/data/persons.js"></script>
+<script src="js/data/rulers_full.js"></script>
 <script src="js/map.js"></script>
 <script src="js/main.js"></script>
 </body>
